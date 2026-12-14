@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EEF0FD"/>
+      <stop offset="100%" stop-color="#E6F4EA"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="88" y="104" width="336" height="312" rx="44" fill="#FFFFFF" stroke="#5B6BE1" stroke-width="16"/>
+  <path d="M88 184 H424" stroke="#5B6BE1" stroke-width="16"/>
+  <rect x="164" y="72" width="24" height="56" rx="12" fill="#5B6BE1"/>
+  <rect x="324" y="72" width="24" height="56" rx="12" fill="#5B6BE1"/>
+  <text x="256" y="338" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="148" font-weight="700" fill="#5B6BE1">₺</text>
+  <circle cx="164" cy="240" r="14" fill="#1E8E3E"/>
+  <circle cx="348" cy="240" r="14" fill="#D93025"/>
+</svg>

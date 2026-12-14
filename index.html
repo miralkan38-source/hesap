@@ -1,0 +1,1958 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF9F6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Hesap" />
+  <meta name="description" content="Kişisel ödeme takvimi, fatura ve gelir-gider takip uygulaması" />
+  <title>Hesap · Ödeme Takvimi</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-soft: #F3F4F6;
+      --text: #1F2937;
+      --text-muted: #6B7280;
+      --border: rgba(15, 23, 42, 0.07);
+      --shadow: 0 2px 12px rgba(15, 23, 42, 0.045);
+      --shadow-lg: 0 10px 30px rgba(15, 23, 42, 0.12);
+
+      --accent: #5B6BE1;
+      --accent-soft: #EEF0FD;
+      --accent-text: #3B49B8;
+
+      --income-bg: #E6F4EA;
+      --income-text: #1E8E3E;
+
+      --expense-bg: #FCE8E6;
+      --expense-text: #D93025;
+
+      --pending-bg: #FEF7E0;
+      --pending-text: #B06000;
+
+      --paid-dot: #64748B;
+
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --nav-height: 68px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: contain;
+    }
+
+    .app-shell {
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: calc(12px + env(safe-area-inset-top)) 16px calc(var(--nav-height) + 28px + env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .month-switcher {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+      box-shadow: var(--shadow);
+      gap: 2px;
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn:active {
+      background: var(--surface-soft);
+      transform: scale(0.94);
+    }
+
+    .month-label-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13.5px;
+      padding: 0 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .summary-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .summary-pill {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+    }
+
+    .summary-pill.income { background: var(--income-bg); color: var(--income-text); }
+    .summary-pill.expense { background: var(--expense-bg); color: var(--expense-text); }
+    .summary-pill.balance { background: var(--accent-soft); color: var(--accent-text); }
+    .summary-pill.pending { background: var(--pending-bg); color: var(--pending-text); }
+
+    .summary-value {
+      font-size: 17.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .text-income { color: var(--income-text); }
+    .text-expense { color: var(--expense-text); }
+    .text-pending { color: var(--pending-text); }
+    .text-accent { color: var(--accent-text); }
+
+    /* Card Container */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    /* Calendar */
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1 / 1;
+      border: none;
+      background: transparent;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      position: relative;
+      padding: 2px;
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .cal-day:active {
+      transform: scale(0.93);
+    }
+
+    .cal-day.empty {
+      pointer-events: none;
+    }
+
+    .cal-day.today {
+      box-shadow: inset 0 0 0 1.5px var(--accent);
+      font-weight: 700;
+      color: var(--accent-text);
+    }
+
+    .cal-day.selected {
+      background: var(--accent);
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(91, 107, 225, 0.28);
+    }
+
+    .cal-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 6px;
+    }
+
+    .cal-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+    }
+
+    .cal-dot.income { background: var(--income-text); }
+    .cal-dot.unpaid { background: var(--expense-text); }
+    .cal-dot.paid { background: var(--paid-dot); }
+
+    .cal-day.selected .cal-dot.income { background: #A7F3D0; }
+    .cal-day.selected .cal-dot.unpaid { background: #FECACA; }
+    .cal-day.selected .cal-dot.paid { background: #E2E8F0; }
+
+    .cal-legend {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-soft {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .btn-danger-soft {
+      background: var(--expense-bg);
+      color: var(--expense-text);
+    }
+
+    .btn-ghost {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 12.5px;
+      border-radius: 9px;
+    }
+
+    /* Transaction List */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tx-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .tx-item.is-paid-expense {
+      opacity: 0.72;
+    }
+
+    .tx-check {
+      width: 26px;
+      height: 26px;
+      min-width: 26px;
+      border-radius: 9px;
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: #FFFFFF;
+      padding: 0;
+      transition: all 0.15s ease;
+    }
+
+    .tx-check.checked {
+      background: var(--income-text);
+      border-color: var(--income-text);
+    }
+
+    .tx-icon-badge {
+      width: 38px;
+      height: 38px;
+      min-width: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+    }
+
+    .tx-icon-badge.income { background: var(--income-bg); color: var(--income-text); }
+    .tx-icon-badge.expense { background: var(--expense-bg); color: var(--expense-text); }
+    .tx-icon-badge.paid { background: var(--surface-soft); color: var(--paid-dot); }
+
+    .tx-body {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .tx-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tx-title {
+      font-weight: 600;
+      font-size: 14.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-item.is-paid-expense .tx-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .tx-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+
+    .tx-amount {
+      font-weight: 700;
+      font-size: 14.5px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-overdue { background: var(--expense-bg); color: var(--expense-text); }
+    .badge-soon { background: var(--pending-bg); color: var(--pending-text); }
+    .badge-repeat { background: var(--accent-soft); color: var(--accent-text); }
+    .badge-paid { background: var(--income-bg); color: var(--income-text); }
+
+    /* Alerts Box */
+    .alert-banner {
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 14px;
+      background: var(--pending-bg);
+      border: 1px solid rgba(176, 96, 0, 0.14);
+    }
+
+    .alert-banner.has-overdue {
+      background: #FFF3F2;
+      border-color: rgba(217, 48, 37, 0.15);
+    }
+
+    .alert-banner-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--pending-text);
+    }
+
+    .alert-banner.has-overdue .alert-banner-head {
+      color: var(--expense-text);
+    }
+
+    /* Filter Chips */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+
+    .search-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--text);
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 26px 12px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    }
+
+    .bottom-nav-inner {
+      max-width: 540px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 2px;
+      right: 22%;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--expense-text);
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
+
+    .nav-add-btn {
+      border: none;
+      background: var(--accent);
+      color: #FFFFFF;
+      height: 46px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(91, 107, 225, 0.32);
+      transition: transform 0.1s ease;
+    }
+
+    .nav-add-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Modal / Bottom Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      backdrop-filter: blur(3px);
+      z-index: 60;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      padding: 18px 18px calc(20px + env(safe-area-inset-bottom));
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @media (min-width: 560px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+      .modal-sheet {
+        border-radius: 24px;
+      }
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: 13px;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .seg-btn.active-expense {
+      background: var(--expense-bg);
+      color: var(--expense-text);
+    }
+
+    .seg-btn.active-income {
+      background: var(--income-bg);
+      color: var(--income-text);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .form-control {
+      width: 100%;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 15px;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent);
+      background: #FFFFFF;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .cat-chip {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 11px;
+      padding: 9px 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .cat-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .toggle-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toggle-title {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .toggle-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      width: 44px;
+      height: 26px;
+      border-radius: 999px;
+      background: #CBD5E1;
+      position: relative;
+      transition: background 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.18s ease;
+    }
+
+    input[type="checkbox"]:checked + .switch {
+      background: var(--accent);
+    }
+
+    input[type="checkbox"]:checked + .switch::after {
+      transform: translateX(18px);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .modal-actions .btn-primary {
+      flex: 1;
+      padding: 13px;
+      font-size: 15px;
+      border-radius: 13px;
+    }
+
+    /* Settings */
+    .settings-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .settings-btn {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 13px 14px;
+      border-radius: 13px;
+      font-size: 14px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--nav-height) + 18px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px);
+      background: #1F2937;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 80;
+      white-space: nowrap;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">₺</div>
+        <h1 class="brand-title">Hesap</h1>
+      </div>
+
+      <div class="month-switcher" aria-label="Ay seçimi">
+        <button class="icon-btn" id="prevMonthBtn" aria-label="Önceki ay">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button class="month-label-btn" id="currentMonthBtn" title="Bugüne dön"></button>
+        <button class="icon-btn" id="nextMonthBtn" aria-label="Sonraki ay">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Cards (Top Area) -->
+    <section class="summary-grid" aria-label="Aylık özet">
+      <div class="summary-card">
+        <div class="summary-head">
+          <span>Toplam Gelir</span>
+          <span class="summary-pill income">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+          </span>
+        </div>
+        <div class="summary-value text-income" id="sumIncome">0 ₺</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-head">
+          <span>Toplam Gider</span>
+          <span class="summary-pill expense">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+          </span>
+        </div>
+        <div class="summary-value text-expense" id="sumExpense">0 ₺</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-head">
+          <span>Net Kalan</span>
+          <span class="summary-pill balance">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="2"/></svg>
+          </span>
+        </div>
+        <div class="summary-value text-accent" id="sumBalance">0 ₺</div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-head">
+          <span>Bekleyen</span>
+          <span class="summary-pill pending">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          </span>
+        </div>
+        <div class="summary-value text-pending" id="sumPending">0 ₺</div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: Calendar -->
+    <main id="view-calendar" class="view active">
+      <section class="card">
+        <div class="calendar-weekdays">
+          <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+        <div class="cal-legend">
+          <span class="legend-item"><span class="cal-dot income"></span> Gelir</span>
+          <span class="legend-item"><span class="cal-dot unpaid"></span> Ödenecek</span>
+          <span class="legend-item"><span class="cal-dot paid"></span> Ödendi</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-header">
+          <h2 class="section-title" id="selectedDayTitle">Seçili Gün</h2>
+          <button class="btn btn-soft btn-sm" id="addForDayBtn">+ Bu Güne Ekle</button>
+        </div>
+        <div class="tx-list" id="selectedDayList"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: Transactions & Upcoming -->
+    <main id="view-list" class="view">
+      <section id="upcomingBannerContainer"></section>
+
+      <div class="filter-row" role="tablist" aria-label="İşlem filtreleri">
+        <button class="chip active" data-filter="all">Tümü</button>
+        <button class="chip" data-filter="pending">Ödenecek</button>
+        <button class="chip" data-filter="expense">Giderler</button>
+        <button class="chip" data-filter="income">Gelirler</button>
+      </div>
+
+      <input type="search" id="searchInput" class="search-input" placeholder="Başlık veya kategori ara..." aria-label="İşlem ara" />
+
+      <div class="tx-list" id="monthTxList"></div>
+    </main>
+
+    <!-- VIEW 3: Settings & Backup -->
+    <main id="view-settings" class="view">
+      <section class="card">
+        <div class="section-header">
+          <h2 class="section-title">Veri Yedekleme</h2>
+        </div>
+        <div class="settings-actions">
+          <button class="btn btn-soft settings-btn" id="exportBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Verileri Dışa Aktar (JSON)
+          </button>
+          <button class="btn btn-ghost settings-btn" id="importBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Verileri İçe Aktar (JSON)
+          </button>
+          <input type="file" id="importFileInput" accept=".json,application/json" class="sr-only" />
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-header">
+          <h2 class="section-title">Aylık Tekrarlayan Sabitler</h2>
+        </div>
+        <div class="tx-list" id="recurringRulesList"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-header">
+          <h2 class="section-title">Hızlı İşlemler</h2>
+        </div>
+        <div class="settings-actions">
+          <button class="btn btn-ghost settings-btn" id="loadSampleBtn">Örnek Veriler Yükle</button>
+          <button class="btn btn-danger-soft settings-btn" id="clearAllBtn">Tüm Verileri Temizle</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Ana gezinme">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-view="calendar">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Takvim</span>
+      </button>
+
+      <button class="nav-btn" data-view="list">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
+        <span>İşlemler</span>
+        <span class="nav-badge" id="alertNavBadge" style="display:none;">0</span>
+      </button>
+
+      <button class="nav-add-btn" id="quickAddBtn" aria-label="Yeni işlem ekle">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Ekle</span>
+      </button>
+
+      <button class="nav-btn" data-view="settings">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Ayarlar</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Add / Edit Modal -->
+  <div class="modal-backdrop" id="txModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Yeni İşlem</h2>
+        <button class="icon-btn" id="closeModalBtn" aria-label="Kapat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="txForm">
+        <input type="hidden" id="txId" />
+
+        <div class="segmented">
+          <button type="button" class="seg-btn active-expense" data-type="expense" id="typeExpenseBtn">Gider / Ödeme</button>
+          <button type="button" class="seg-btn" data-type="income" id="typeIncomeBtn">Gelir</button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="txTitle">Başlık</label>
+          <input type="text" id="txTitle" class="form-control" placeholder="Örn: Kira, Elektrik Faturası, Maaş" required />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="txAmount">Tutar (₺)</label>
+            <input type="text" inputmode="decimal" id="txAmount" class="form-control" placeholder="0,00" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="txDate">Tarih</label>
+            <input type="date" id="txDate" class="form-control" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Kategori</span>
+          <div class="cat-grid" id="categoryGrid"></div>
+        </div>
+
+        <label class="toggle-row" id="recurringToggleRow">
+          <div class="toggle-text">
+            <span class="toggle-title">Her ay otomatik tekrarla</span>
+            <span class="toggle-sub">Sabit faturalar, kira ve maaş için</span>
+          </div>
+          <input type="checkbox" id="txRecurring" class="sr-only" />
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="toggle-row" id="statusToggleRow">
+          <div class="toggle-text">
+            <span class="toggle-title" id="statusToggleTitle">Ödendi olarak işaretle</span>
+            <span class="toggle-sub" id="statusToggleSub">Kapalıysa ödenecek olarak bekler</span>
+          </div>
+          <input type="checkbox" id="txPaid" class="sr-only" />
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger-soft" id="deleteTxBtn" style="display:none;">Sil</button>
+          <button type="submit" class="btn btn-primary" id="saveTxBtn">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'hesap_app_data_v1';
+
+      const MONTHS_TR = [
+        'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+        'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
+      ];
+
+      const CATEGORIES = [
+        { id: 'Fatura', label: 'Fatura', icon: '⚡' },
+        { id: 'Kredi/Kart', label: 'Kredi/Kart', icon: '💳' },
+        { id: 'Market', label: 'Market', icon: '🛒' },
+        { id: 'Kira', label: 'Kira', icon: '🏠' },
+        { id: 'Maaş', label: 'Maaş', icon: '💼' },
+        { id: 'Diğer', label: 'Diğer', icon: '📌' }
+      ];
+
+      const CAT_ICONS = Object.fromEntries(CATEGORIES.map(c => [c.id, c.icon]));
+
+      const todayDate = new Date();
+      const todayStr = toDateStr(todayDate);
+
+      const state = {
+        view: 'calendar',
+        year: todayDate.getFullYear(),
+        month: todayDate.getMonth(), // 0-11
+        selectedDate: todayStr,
+        filter: 'all',
+        search: '',
+        modalType: 'expense',
+        modalCategory: 'Fatura',
+        data: loadData()
+      };
+
+      // DOM refs
+      const els = {
+        currentMonthBtn: document.getElementById('currentMonthBtn'),
+        prevMonthBtn: document.getElementById('prevMonthBtn'),
+        nextMonthBtn: document.getElementById('nextMonthBtn'),
+        sumIncome: document.getElementById('sumIncome'),
+        sumExpense: document.getElementById('sumExpense'),
+        sumBalance: document.getElementById('sumBalance'),
+        sumPending: document.getElementById('sumPending'),
+        calendarGrid: document.getElementById('calendarGrid'),
+        selectedDayTitle: document.getElementById('selectedDayTitle'),
+        selectedDayList: document.getElementById('selectedDayList'),
+        addForDayBtn: document.getElementById('addForDayBtn'),
+        upcomingBannerContainer: document.getElementById('upcomingBannerContainer'),
+        monthTxList: document.getElementById('monthTxList'),
+        searchInput: document.getElementById('searchInput'),
+        alertNavBadge: document.getElementById('alertNavBadge'),
+        recurringRulesList: document.getElementById('recurringRulesList'),
+        txModal: document.getElementById('txModal'),
+        txForm: document.getElementById('txForm'),
+        modalTitle: document.getElementById('modalTitle'),
+        txId: document.getElementById('txId'),
+        txTitle: document.getElementById('txTitle'),
+        txAmount: document.getElementById('txAmount'),
+        txDate: document.getElementById('txDate'),
+        txRecurring: document.getElementById('txRecurring'),
+        txPaid: document.getElementById('txPaid'),
+        recurringToggleRow: document.getElementById('recurringToggleRow'),
+        statusToggleRow: document.getElementById('statusToggleRow'),
+        statusToggleTitle: document.getElementById('statusToggleTitle'),
+        statusToggleSub: document.getElementById('statusToggleSub'),
+        typeExpenseBtn: document.getElementById('typeExpenseBtn'),
+        typeIncomeBtn: document.getElementById('typeIncomeBtn'),
+        categoryGrid: document.getElementById('categoryGrid'),
+        deleteTxBtn: document.getElementById('deleteTxBtn'),
+        toast: document.getElementById('toast'),
+        importFileInput: document.getElementById('importFileInput')
+      };
+
+      // Helpers
+      function toDateStr(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function toYearMonth(year, monthIndex) {
+        return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+      }
+
+      function daysInMonth(year, monthIndex) {
+        return new Date(year, monthIndex + 1, 0).getDate();
+      }
+
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function formatCurrency(val) {
+        const num = Number(val) || 0;
+        const hasDecimals = Math.abs(num % 1) > 0.001;
+        const formatted = new Intl.NumberFormat('tr-TR', {
+          minimumFractionDigits: hasDecimals ? 2 : 0,
+          maximumFractionDigits: 2
+        }).format(num);
+        return `${formatted} ₺`;
+      }
+
+      function parseAmount(str) {
+        if (typeof str === 'number') return str;
+        let cleaned = String(str).trim().replace(/\s+/g, '');
+        if (cleaned.includes(',') && cleaned.includes('.')) {
+          cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+        } else if (cleaned.includes(',')) {
+          cleaned = cleaned.replace(',', '.');
+        }
+        const n = parseFloat(cleaned);
+        return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : NaN;
+      }
+
+      function formatReadableDate(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        return `${d} ${MONTHS_TR[m - 1]}`;
+      }
+
+      function diffDays(fromStr, toStr) {
+        const a = new Date(fromStr + 'T00:00:00');
+        const b = new Date(toStr + 'T00:00:00');
+        return Math.round((b - a) / 86400000);
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2400);
+      }
+
+      // Persistence
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.transactions)) {
+              return {
+                version: 1,
+                transactions: parsed.transactions,
+                recurringRules: Array.isArray(parsed.recurringRules) ? parsed.recurringRules : []
+              };
+            }
+          }
+        } catch (e) {
+          console.error('Veri okunamadı:', e);
+        }
+        return { version: 1, transactions: [], recurringRules: [] };
+      }
+
+      function saveData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+      }
+
+      // Recurring engine
+      function ensureRecurringForMonth(year, monthIndex) {
+        const ym = toYearMonth(year, monthIndex);
+        const maxDay = daysInMonth(year, monthIndex);
+        let changed = false;
+
+        for (const rule of state.data.recurringRules) {
+          if (!rule.active) continue;
+          if (rule.startMonth > ym) continue;
+          if (Array.isArray(rule.skippedMonths) && rule.skippedMonths.includes(ym)) continue;
+
+          const exists = state.data.transactions.some(
+            tx => tx.ruleId === rule.id && tx.date.startsWith(ym)
+          );
+          if (!exists) {
+            const clampedDay = Math.min(rule.dayOfMonth, maxDay);
+            const date = `${ym}-${String(clampedDay).padStart(2, '0')}`;
+            state.data.transactions.push({
+              id: uid(),
+              ruleId: rule.id,
+              type: rule.type,
+              title: rule.title,
+              amount: rule.amount,
+              date,
+              category: rule.category,
+              status: rule.type === 'income' ? 'paid' : 'pending'
+            });
+            changed = true;
+          }
+        }
+
+        if (changed) saveData();
+      }
+
+      // Renderers
+      function renderAll() {
+        ensureRecurringForMonth(state.year, state.month);
+        // Also ensure current real-world month is generated for upcoming alerts
+        ensureRecurringForMonth(todayDate.getFullYear(), todayDate.getMonth());
+
+        els.currentMonthBtn.textContent = `${MONTHS_TR[state.month]} ${state.year}`;
+        renderSummary();
+        renderCalendar();
+        renderSelectedDay();
+        renderUpcomingAndList();
+        renderRecurringRules();
+      }
+
+      function getMonthTransactions() {
+        const ym = toYearMonth(state.year, state.month);
+        return state.data.transactions
+          .filter(tx => tx.date.startsWith(ym))
+          .sort((a, b) => a.date.localeCompare(b.date));
+      }
+
+      function renderSummary() {
+        const txs = getMonthTransactions();
+        let income = 0;
+        let expense = 0;
+        let pending = 0;
+
+        for (const tx of txs) {
+          if (tx.type === 'income') {
+            income += tx.amount;
+          } else {
+            expense += tx.amount;
+            if (tx.status !== 'paid') pending += tx.amount;
+          }
+        }
+
+        const balance = income - expense;
+        els.sumIncome.textContent = formatCurrency(income);
+        els.sumExpense.textContent = formatCurrency(expense);
+        els.sumBalance.textContent = formatCurrency(balance);
+        els.sumBalance.className = 'summary-value ' + (balance >= 0 ? 'text-accent' : 'text-expense');
+        els.sumPending.textContent = formatCurrency(pending);
+      }
+
+      function renderCalendar() {
+        const txs = getMonthTransactions();
+        const byDay = {};
+        for (const tx of txs) {
+          if (!byDay[tx.date]) byDay[tx.date] = { income: false, unpaid: false, paid: false };
+          if (tx.type === 'income') {
+            byDay[tx.date].income = true;
+          } else if (tx.status === 'paid') {
+            byDay[tx.date].paid = true;
+          } else {
+            byDay[tx.date].unpaid = true;
+          }
+        }
+
+        const firstDay = new Date(state.year, state.month, 1);
+        const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+        const totalDays = daysInMonth(state.year, state.month);
+        const ym = toYearMonth(state.year, state.month);
+
+        let html = '';
+        for (let i = 0; i < startOffset; i++) {
+          html += '<div class="cal-day empty"></div>';
+        }
+
+        for (let d = 1; d <= totalDays; d++) {
+          const dateStr = `${ym}-${String(d).padStart(2, '0')}`;
+          const classes = ['cal-day'];
+          if (dateStr === todayStr) classes.push('today');
+          if (dateStr === state.selectedDate) classes.push('selected');
+
+          const dots = byDay[dateStr];
+          let dotsHtml = '';
+          if (dots) {
+            if (dots.income) dotsHtml += '<span class="cal-dot income"></span>';
+            if (dots.unpaid) dotsHtml += '<span class="cal-dot unpaid"></span>';
+            if (dots.paid) dotsHtml += '<span class="cal-dot paid"></span>';
+          }
+
+          html += `
+            <button type="button" class="${classes.join(' ')}" data-date="${dateStr}">
+              <span>${d}</span>
+              <span class="cal-dots">${dotsHtml}</span>
+            </button>
+          `;
+        }
+
+        els.calendarGrid.innerHTML = html;
+      }
+
+      function renderSelectedDay() {
+        const dayTxs = state.data.transactions
+          .filter(tx => tx.date === state.selectedDate)
+          .sort((a, b) => (a.type === b.type ? 0 : a.type === 'expense' ? -1 : 1));
+
+        els.selectedDayTitle.textContent = `${formatReadableDate(state.selectedDate)} İşlemleri`;
+        if (!dayTxs.length) {
+          els.selectedDayList.innerHTML = '<div class="empty-state">Bu gün için kayıtlı işlem yok.</div>';
+          return;
+        }
+        els.selectedDayList.innerHTML = dayTxs.map(tx => renderTxItem(tx, false)).join('');
+      }
+
+      function renderUpcomingAndList() {
+        // Upcoming / Overdue across all unpaid expenses relative to today
+        const alerts = state.data.transactions
+          .filter(tx => {
+            if (tx.type !== 'expense' || tx.status === 'paid') return false;
+            const diff = diffDays(todayStr, tx.date);
+            return diff <= 3; // overdue (<0) or within 3 days (0..3)
+          })
+          .sort((a, b) => a.date.localeCompare(b.date));
+
+        if (alerts.length > 0) {
+          els.alertNavBadge.style.display = 'grid';
+          els.alertNavBadge.textContent = alerts.length > 9 ? '9+' : String(alerts.length);
+          const hasOverdue = alerts.some(tx => tx.date < todayStr);
+          els.upcomingBannerContainer.innerHTML = `
+            <div class="alert-banner ${hasOverdue ? 'has-overdue' : ''}">
+              <div class="alert-banner-head">
+                <span>${hasOverdue ? '⚠️ Gecikmiş & Yaklaşan Ödemeler' : '⏰ Yaklaşan Ödemeler (3 Gün)'}</span>
+                <span>${alerts.length} adet</span>
+              </div>
+              <div class="tx-list">
+                ${alerts.map(tx => renderTxItem(tx, true)).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          els.alertNavBadge.style.display = 'none';
+          els.upcomingBannerContainer.innerHTML = '';
+        }
+
+        // Filtered month list
+        const query = state.search.trim().toLowerCase();
+        const txs = getMonthTransactions().filter(tx => {
+          if (state.filter === 'pending' && !(tx.type === 'expense' && tx.status !== 'paid')) return false;
+          if (state.filter === 'expense' && tx.type !== 'expense') return false;
+          if (state.filter === 'income' && tx.type !== 'income') return false;
+          if (query) {
+            const hay = `${tx.title} ${tx.category}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+
+        if (!txs.length) {
+          els.monthTxList.innerHTML = '<div class="empty-state">Seçili filtreye uygun işlem bulunamadı.</div>';
+        } else {
+          els.monthTxList.innerHTML = txs.map(tx => renderTxItem(tx, true)).join('');
+        }
+      }
+
+      function renderTxItem(tx, showUrgencyBadge) {
+        const isExpense = tx.type === 'expense';
+        const isPaid = tx.status === 'paid';
+        const icon = CAT_ICONS[tx.category] || '📌';
+        const diff = diffDays(todayStr, tx.date);
+
+        let urgencyBadge = '';
+        if (showUrgencyBadge && isExpense && !isPaid) {
+          if (diff < 0) urgencyBadge = `<span class="badge badge-overdue">Gecikti (${Math.abs(diff)}g)</span>`;
+          else if (diff === 0) urgencyBadge = '<span class="badge badge-soon">Bugün</span>';
+          else if (diff <= 3) urgencyBadge = `<span class="badge badge-soon">${diff} gün kaldı</span>`;
+        }
+
+        const repeatBadge = tx.ruleId ? '<span class="badge badge-repeat">↻ Aylık</span>' : '';
+        const paidBadge = isExpense && isPaid ? '<span class="badge badge-paid">Ödendi</span>' : '';
+
+        const checkBtn = isExpense
+          ? `<button type="button" class="tx-check ${isPaid ? 'checked' : ''}" data-action="toggle-paid" data-id="${tx.id}" aria-label="${isPaid ? 'Ödenmedi yap' : 'Ödendi işaretle'}">
+               ${isPaid ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+             </button>`
+          : `<div class="tx-icon-badge income">${icon}</div>`;
+
+        const badgeBox = isExpense
+          ? `<div class="tx-icon-badge ${isPaid ? 'paid' : 'expense'}">${icon}</div>`
+          : '';
+
+        return `
+          <div class="tx-item ${isExpense && isPaid ? 'is-paid-expense' : ''}">
+            ${checkBtn}
+            ${badgeBox}
+            <div class="tx-body" data-action="edit" data-id="${tx.id}">
+              <div class="tx-title-row">
+                <span class="tx-title">${escapeHtml(tx.title)}</span>
+              </div>
+              <div class="tx-meta">
+                <span>${formatReadableDate(tx.date)}</span>
+                <span>·</span>
+                <span>${escapeHtml(tx.category)}</span>
+                ${repeatBadge}
+                ${urgencyBadge}
+                ${paidBadge}
+              </div>
+            </div>
+            <div class="tx-amount ${isExpense ? 'text-expense' : 'text-income'}" data-action="edit" data-id="${tx.id}">
+              ${isExpense ? '-' : '+'}${formatCurrency(tx.amount)}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderRecurringRules() {
+        const activeRules = state.data.recurringRules.filter(r => r.active);
+        if (!activeRules.length) {
+          els.recurringRulesList.innerHTML = '<div class="empty-state">Henüz aylık tekrarlayan işlem tanımlanmamış.</div>';
+          return;
+        }
+
+        els.recurringRulesList.innerHTML = activeRules.map(rule => `
+          <div class="tx-item">
+            <div class="tx-icon-badge ${rule.type === 'income' ? 'income' : 'expense'}">${CAT_ICONS[rule.category] || '📌'}</div>
+            <div class="tx-body">
+              <div class="tx-title">${escapeHtml(rule.title)}</div>
+              <div class="tx-meta">
+                <span>Her ayın ${rule.dayOfMonth}. günü</span>
+                <span>·</span>
+                <span>${escapeHtml(rule.category)}</span>
+              </div>
+            </div>
+            <div class="tx-amount ${rule.type === 'expense' ? 'text-expense' : 'text-income'}" style="margin-right:6px;">
+              ${formatCurrency(rule.amount)}
+            </div>
+            <button type="button" class="btn btn-danger-soft btn-sm" data-action="delete-rule" data-id="${rule.id}">Durdur</button>
+          </div>
+        `).join('');
+      }
+
+      // Modal logic
+      function renderCategoryChips() {
+        els.categoryGrid.innerHTML = CATEGORIES.map(cat => `
+          <button type="button" class="cat-chip ${state.modalCategory === cat.id ? 'active' : ''}" data-cat="${cat.id}">
+            <span>${cat.icon}</span>
+            <span>${cat.label}</span>
+          </button>
+        `).join('');
+      }
+
+      function setModalType(type) {
+        state.modalType = type;
+        els.typeExpenseBtn.className = 'seg-btn ' + (type === 'expense' ? 'active-expense' : '');
+        els.typeIncomeBtn.className = 'seg-btn ' + (type === 'income' ? 'active-income' : '');
+
+        if (type === 'income') {
+          els.statusToggleTitle.textContent = 'Tahsil edildi olarak işaretle';
+          els.statusToggleSub.textContent = 'Gelir bakiyeye dahil edilir';
+          if (!els.txId.value) els.txPaid.checked = true;
+        } else {
+          els.statusToggleTitle.textContent = 'Ödendi olarak işaretle';
+          els.statusToggleSub.textContent = 'Kapalıysa ödenecek olarak bekler';
+          if (!els.txId.value) els.txPaid.checked = false;
+        }
+      }
+
+      function openModal(options = {}) {
+        const { tx = null, defaultDate = state.selectedDate } = options;
+        els.txForm.reset();
+
+        if (tx) {
+          els.modalTitle.textContent = 'İşlemi Düzenle';
+          els.txId.value = tx.id;
+          els.txTitle.value = tx.title;
+          els.txAmount.value = String(tx.amount).replace('.', ',');
+          els.txDate.value = tx.date;
+          state.modalCategory = tx.category || 'Diğer';
+          setModalType(tx.type);
+          els.txPaid.checked = tx.status === 'paid';
+          els.txRecurring.checked = Boolean(tx.ruleId);
+          els.recurringToggleRow.style.display = tx.ruleId ? 'none' : 'flex';
+          els.deleteTxBtn.style.display = 'inline-flex';
+        } else {
+          els.modalTitle.textContent = 'Yeni İşlem';
+          els.txId.value = '';
+          els.txDate.value = defaultDate;
+          state.modalCategory = 'Fatura';
+          setModalType('expense');
+          els.txRecurring.checked = false;
+          els.txPaid.checked = false;
+          els.recurringToggleRow.style.display = 'flex';
+          els.deleteTxBtn.style.display = 'none';
+        }
+
+        renderCategoryChips();
+        els.txModal.classList.add('open');
+        setTimeout(() => els.txTitle.focus(), 120);
+      }
+
+      function closeModal() {
+        els.txModal.classList.remove('open');
+      }
+
+      // Navigation & Month switching
+      function switchView(viewName) {
+        state.view = viewName;
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(`view-${viewName}`).classList.add('active');
+        document.querySelectorAll('.nav-btn[data-view]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.view === viewName);
+        });
+      }
+
+      function shiftMonth(delta) {
+        let m = state.month + delta;
+        let y = state.year;
+        if (m < 0) { m = 11; y -= 1; }
+        if (m > 11) { m = 0; y += 1; }
+        state.year = y;
+        state.month = m;
+
+        const maxD = daysInMonth(y, m);
+        const currentDay = Number(state.selectedDate.split('-')[2]) || 1;
+        state.selectedDate = `${toYearMonth(y, m)}-${String(Math.min(currentDay, maxD)).padStart(2, '0')}`;
+        renderAll();
+      }
+
+      // Event Listeners
+      els.prevMonthBtn.addEventListener('click', () => shiftMonth(-1));
+      els.nextMonthBtn.addEventListener('click', () => shiftMonth(1));
+      els.currentMonthBtn.addEventListener('click', () => {
+        state.year = todayDate.getFullYear();
+        state.month = todayDate.getMonth();
+        state.selectedDate = todayStr;
+        renderAll();
+        showToast('Bugüne dönüldü');
+      });
+
+      document.querySelectorAll('.nav-btn[data-view]').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      document.getElementById('quickAddBtn').addEventListener('click', () => {
+        openModal({ defaultDate: state.view === 'calendar' ? state.selectedDate : todayStr });
+      });
+
+      els.addForDayBtn.addEventListener('click', () => openModal({ defaultDate: state.selectedDate }));
+
+      els.calendarGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.cal-day[data-date]');
+        if (!btn) return;
+        state.selectedDate = btn.dataset.date;
+        renderCalendar();
+        renderSelectedDay();
+      });
+
+      // Delegated clicks for transaction lists
+      document.addEventListener('click', (e) => {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+
+        const action = target.dataset.action;
+        const id = target.dataset.id;
+
+        if (action === 'toggle-paid') {
+          const tx = state.data.transactions.find(t => t.id === id);
+          if (!tx) return;
+          tx.status = tx.status === 'paid' ? 'pending' : 'paid';
+          saveData();
+          renderAll();
+          showToast(tx.status === 'paid' ? 'Ödendi olarak işaretlendi' : 'Ödenecek olarak işaretlendi');
+        } else if (action === 'edit') {
+          const tx = state.data.transactions.find(t => t.id === id);
+          if (tx) openModal({ tx });
+        } else if (action === 'delete-rule') {
+          const rule = state.data.recurringRules.find(r => r.id === id);
+          if (rule && confirm(`"${rule.title}" için aylık otomatik tekrar durdurulsun mu?`)) {
+            rule.active = false;
+            saveData();
+            renderAll();
+            showToast('Tekrarlayan kural durduruldu');
+          }
+        }
+      });
+
+      // Filters & search
+      document.querySelectorAll('.chip[data-filter]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          state.filter = chip.dataset.filter;
+          document.querySelectorAll('.chip[data-filter]').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          renderUpcomingAndList();
+        });
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderUpcomingAndList();
+      });
+
+      // Modal events
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      els.txModal.addEventListener('click', (e) => {
+        if (e.target === els.txModal) closeModal();
+      });
+
+      els.typeExpenseBtn.addEventListener('click', () => setModalType('expense'));
+      els.typeIncomeBtn.addEventListener('click', () => setModalType('income'));
+
+      els.categoryGrid.addEventListener('click', (e) => {
+        const chip = e.target.closest('.cat-chip[data-cat]');
+        if (!chip) return;
+        state.modalCategory = chip.dataset.cat;
+        renderCategoryChips();
+      });
+
+      els.txForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = els.txTitle.value.trim();
+        const amount = parseAmount(els.txAmount.value);
+        const date = els.txDate.value;
+
+        if (!title) {
+          showToast('Lütfen bir başlık girin');
+          return;
+        }
+        if (!Number.isFinite(amount)) {
+          showToast('Geçerli bir tutar girin');
+          return;
+        }
+        if (!date) {
+          showToast('Lütfen tarih seçin');
+          return;
+        }
+
+        const existingId = els.txId.value;
+        const status = els.txPaid.checked ? 'paid' : 'pending';
+
+        if (existingId) {
+          const tx = state.data.transactions.find(t => t.id === existingId);
+          if (tx) {
+            tx.type = state.modalType;
+            tx.title = title;
+            tx.amount = amount;
+            tx.date = date;
+            tx.category = state.modalCategory;
+            tx.status = status;
+          }
+          showToast('İşlem güncellendi');
+        } else {
+          let ruleId = null;
+          if (els.txRecurring.checked) {
+            ruleId = uid();
+            const [y, m, d] = date.split('-').map(Number);
+            state.data.recurringRules.push({
+              id: ruleId,
+              type: state.modalType,
+              title,
+              amount,
+              category: state.modalCategory,
+              dayOfMonth: d,
+              startMonth: `${y}-${String(m).padStart(2, '0')}`,
+              skippedMonths: [],
+              active: true
+            });
+          }
+
+          state.data.transactions.push({
+            id: uid(),
+            ruleId,
+            type: state.modalType,
+            title,
+            amount,
+            date,
+            category: state.modalCategory,
+            status
+          });
+          showToast(ruleId ? 'Aylık tekrarlı işlem eklendi' : 'İşlem eklendi');
+        }
+
+        // Jump calendar focus to the transaction's month/day
+        const [ty, tm] = date.split('-').map(Number);
+        state.year = ty;
+        state.month = tm - 1;
+        state.selectedDate = date;
+
+        saveData();
+        closeModal();
+        renderAll();
+      });
+
+      els.deleteTxBtn.addEventListener('click', () => {
+        const id = els.txId.value;
+        const tx = state.data.transactions.find(t => t.id === id);
+        if (!tx) return;
+
+        if (!confirm(`"${tx.title}" kaydını silmek istiyor musunuz?`)) return;
+
+        if (tx.ruleId) {
+          const rule = state.data.recurringRules.find(r => r.id === tx.ruleId);
+          if (rule) {
+            if (!Array.isArray(rule.skippedMonths)) rule.skippedMonths = [];
+            rule.skippedMonths.push(tx.date.slice(0, 7));
+          }
+        }
+
+        state.data.transactions = state.data.transactions.filter(t => t.id !== id);
+        saveData();
+        closeModal();
+        renderAll();
+        showToast('İşlem silindi');
+      });
+
+      // Export / Import JSON
+      document.getElementById('exportBtn').addEventListener('click', () => {
+        const payload = JSON.stringify(state.data, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `hesap-yedek-${todayStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('JSON yedeği indirildi');
+      });
+
+      document.getElementById('importBtn').addEventListener('click', () => {
+        els.importFileInput.click();
+      });
+
+      els.importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed || !Array.isArray(parsed.transactions)) {
+              throw new Error('Geçersiz yedek formatı');
+            }
+            if (!confirm('Mevcut verilerin üzerine bu yedek dosyası yüklensin mi?')) {
+              return;
+            }
+            state.data = {
+              version: 1,
+              transactions: parsed.transactions,
+              recurringRules: Array.isArray(parsed.recurringRules) ? parsed.recurringRules : []
+            };
+            saveData();
+            renderAll();
+            showToast('Veriler başarıyla içe aktarıldı');
+          } catch (err) {
+            alert('Dosya okunamadı: Geçerli bir Hesap JSON yedeği seçin.');
+          } finally {
+            els.importFileInput.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Sample & Clear
+      document.getElementById('loadSampleBtn').addEventListener('click', () => {
+        if (state.data.transactions.length > 0 && !confirm('Mevcut kayıtların yanına örnek veriler eklensin mi?')) {
+          return;
+        }
+        const ym = toYearMonth(state.year, state.month);
+        const r1 = uid();
+        const r2 = uid();
+        const r3 = uid();
+
+        state.data.recurringRules.push(
+          { id: r1, type: 'income', title: 'Maaş', amount: 45000, category: 'Maaş', dayOfMonth: 1, startMonth: ym, skippedMonths: [], active: true },
+          { id: r2, type: 'expense', title: 'Ev Kirası', amount: 18500, category: 'Kira', dayOfMonth: 5, startMonth: ym, skippedMonths: [], active: true },
+          { id: r3, type: 'expense', title: 'İnternet Faturası', amount: 650, category: 'Fatura', dayOfMonth: 15, startMonth: ym, skippedMonths: [], active: true }
+        );
+
+        const maxD = daysInMonth(state.year, state.month);
+        const nearDay = Math.min(todayDate.getDate() + 1, maxD);
+        state.data.transactions.push(
+          { id: uid(), ruleId: null, type: 'expense', title: 'Elektrik Faturası', amount: 1120.5, date: `${ym}-${String(nearDay).padStart(2, '0')}`, category: 'Fatura', status: 'pending' },
+          { id: uid(), ruleId: null, type: 'expense', title: 'Market Alışverişi', amount: 2340, date: todayStr, category: 'Market', status: 'paid' }
+        );
+
+        saveData();
+        renderAll();
+        switchView('calendar');
+        showToast('Örnek veriler yüklendi');
+      });
+
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        if (!confirm('Tüm gelir, gider ve tekrarlayan kayıtlar kalıcı olarak silinsin mi?')) return;
+        state.data = { version: 1, transactions: [], recurringRules: [] };
+        saveData();
+        renderAll();
+        showToast('Tüm veriler temizlendi');
+      });
+
+      // Service Worker Registration
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // Init
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
