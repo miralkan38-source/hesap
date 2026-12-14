@@ -254,7 +254,7 @@
 
     .cal-day {
       aspect-ratio: 1 / 1;
-      border: none;
+      border: 2px solid transparent;
       background: transparent;
       border-radius: 12px;
       display: flex;
@@ -268,7 +268,7 @@
       color: var(--text);
       font-size: 13.5px;
       font-weight: 500;
-      transition: background 0.15s ease, transform 0.1s ease;
+      transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
     }
 
     .cal-day:active {
@@ -279,29 +279,37 @@
       pointer-events: none;
     }
 
-    .cal-day.today {
-      box-shadow: inset 0 0 0 1.5px var(--accent);
-      font-weight: 700;
-      color: var(--accent-text);
+    .cal-day.next-month-day {
+      background: rgba(91, 107, 225, 0.045);
     }
 
-    .cal-day.next-month-day {
-      background: rgba(91, 107, 225, 0.04);
+    .cal-day.today {
+      border: 2px dashed var(--accent);
+      background: rgba(91, 107, 225, 0.07);
+      font-weight: 700;
+      color: var(--accent-text);
     }
 
     .cal-day-month {
       font-size: 9px;
       font-weight: 700;
       text-transform: uppercase;
-      opacity: 0.72;
+      opacity: 0.78;
       line-height: 1;
     }
 
     .cal-day.selected {
-      background: var(--accent);
+      background: #4F46E5;
       color: #FFFFFF;
       font-weight: 700;
-      box-shadow: 0 4px 12px rgba(91, 107, 225, 0.28);
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.36), 0 0 0 2px rgba(79, 70, 229, 0.22);
+      transform: scale(1.03);
+      z-index: 1;
+    }
+
+    .cal-day.today.selected {
+      border: 2px dashed #FFFFFF;
+      color: #FFFFFF;
     }
 
     .cal-dots {
@@ -1478,7 +1486,7 @@
         return { hasPrior, amount: Math.round(net * 100) / 100 };
       }
 
-      function renderSummary(period) {
+      function renderSummary(period = getPeriodInfo(state.year, state.month)) {
         const txs = getPeriodTransactions(period);
         let periodIncome = 0;
         let expense = 0;
@@ -1512,7 +1520,7 @@
         els.sumPending.textContent = formatCurrency(pending);
       }
 
-      function renderCalendar(period) {
+      function renderCalendar(period = getPeriodInfo(state.year, state.month)) {
         const txs = getPeriodTransactions(period);
         const byDay = {};
         for (const tx of txs) {
